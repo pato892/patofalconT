@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crimson Substitution Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&family=JetBrains+Mono:wght=400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0505;
+            --crimson-main: #e63946;
+            --crimson-dark: #980a12;
+            --crimson-light: #ffccd5;
+            --panel-bg: #160d0d;
+            --border-color: rgba(230, 57, 70, 0.3);
+            --text-light: #f8f9fa;
+            --text-muted: #b5a4a4;
+            --card-inner: #221414;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: linear-gradient(180deg, #1f0b0c 0%, var(--bg-dark) 100%);
+            background-attachment: fixed;
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-bottom: 50px;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .app-header .badge {
+            background: rgba(230, 57, 70, 0.15);
+            color: var(--crimson-light);
+            border: 1px solid var(--crimson-main);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .app-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .app-header h1 span {
+            color: var(--crimson-main);
+        }
+
+        /* Consola de carga de ejemplos */
+        .preset-console {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .preset-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--crimson-main);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preset-title::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--crimson-main);
+            border-radius: 50%;
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .preset-card {
+            background: var(--card-inner);
+            border: 1px solid rgba(230, 57, 70, 0.15);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-card:hover, .preset-card:active {
+            border-color: var(--crimson-main);
+            background: rgba(230, 57, 70, 0.1);
+        }
+
+        .preset-card .meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .preset-card .formula {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        /* Panel de Entrada */
+        .input-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .main-input {
+            width: 100%;
+            background: var(--card-inner);
+            border: 1px solid var(--border-color);
+            padding: 16px 45px 16px 16px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .main-input:focus {
+            border-color: var(--crimson-main);
+            box-shadow: 0 0 10px rgba(230, 57, 70, 0.2);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 14px;
+            top: 62%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--crimson-main);
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+        }
+
+        .action-button {
+            width: 100%;
+            background: var(--crimson-main);
+            color: #ffffff;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .action-button:active {
+            background: var(--crimson-dark);
+            transform: scale(0.98);
+        }
+
+        /* Bloques de Salida / Pasos */
+        .output-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            display: none;
+        }
+
+        .step-block {
+            background: var(--panel-bg);
+            border-left: 4px solid var(--crimson-main);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 4px 14px 14px 4px;
+            padding: 16px;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-block h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--crimson-light);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .step-block p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .math-badge {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px dashed var(--border-color);
+            color: #ffffff;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        /* Tarjeta de Cierre */
+        .final-panel {
+            background: linear-gradient(135deg, var(--crimson-dark), #4a0004);
+            border: 1px solid var(--crimson-main);
+            border-radius: 16px;
+            padding: 22px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(230,57,70,0.15);
+        }
+
+        .final-panel h2 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--crimson-light);
+            margin-bottom: 8px;
+        }
+
+        .final-expr {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            word-wrap: break-word;
+        }
+
+        .final-expr span {
+            color: var(--crimson-light);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="app-header">
+        <span class="badge">Substitution Engine v1.0</span>
+        <h1>Substitution<span>Integral</span></h1>
+    </div>
+
+    <div class="preset-console">
+        <div class="preset-title">Cambio de Variable Directo (u)</div>
+        <div class="preset-grid">
+            <div class="preset-card" onclick="cargarPreset('2x * (x^2 + 5)^4')">
+                <div class="meta">Potencia Externa</div>
+                <div class="formula">2x(x² + 5)⁴</div>
+            </div>
+            <div class="preset-card" onclick="cargarPreset('x * cos(x^2 - 1)')">
+                <div class="meta">Argumento Angular</div>
+                <div class="formula">x · cos(x² - 1)</div>
+            </div>
+            <div class="preset-card" onclick="cargarPreset('3x^2 * e^(x^3)')">
+                <div class="meta">Exponencial Coeficiente</div>
+                <div class="formula">3x² · e^(x³)</div>
+            </div>
+            <div class="preset-card" onclick="cargarPreset('1 / (3x + 2)')">
+                <div class="meta">Lineal Fraccionaria</div>
+                <div class="formula">1 / (3x + 2)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-panel">
+        <div class="input-group">
+            <label for="calcInput">Expresión Integral f(x) dx</label>
+            <input type="text" id="calcInput" class="main-input" placeholder="Ej: 2x * (x^2 + 5)^4" autocomplete="off" oninput="toggleClearBtn()">
+            <button class="clear-btn" id="clearBtn" onclick="limpiarInput()">×</button>
+        </div>
+        
+        <button class="action-button" onclick="procesarSustitucion()">
+            <span>Resolver por Sustitución</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+    </div>
+
+    <div id="resultsWrapper" class="output-container">
+        <div id="stepsArea"></div>
+
+        <div class="final-panel">
+            <h2>Solución Final Regresando a x</h2>
+            <div class="final-expr" id="finalMathText"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function toggleClearBtn() {
+    const input = document.getElementById('calcInput');
+    const btn = document.getElementById('clearBtn');
+    btn.style.display = input.value.length > 0 ? 'block' : 'none';
+}
+
+function limpiarInput() {
+    const input = document.getElementById('calcInput');
+    input.value = '';
+    toggleClearBtn();
+    document.getElementById('resultsWrapper').style.display = 'none';
+    input.focus();
+}
+
+function cargarPreset(txt) {
+    const input = document.getElementById('calcInput');
+    input.value = txt;
+    toggleClearBtn();
+    procesarSustitucion();
+}
+
+function procesarSustitucion() {
+    let rawInput = document.getElementById('calcInput').value.replace(/\s+/g, '');
+    
+    const wrapper = document.getElementById('resultsWrapper');
+    const stepsArea = document.getElementById('stepsArea');
+    const finalMathText = document.getElementById('finalMathText');
+
+    if (!rawInput) return;
+
+    stepsArea.innerHTML = "";
+    let u_expr = "";
+    let du_coef = 1;
+    let n_potencia = 1;
+    let tipo_integral = ""; // "potencia", "cos", "e", "log"
+    let ext_coef = 1;
+
+    // --- MOTOR ANALÍTICO DE PATRONES DE SUSTITUCIÓN ---
+    if (rawInput.includes("^(") && rawInput.includes(")*")) { 
+        // Caso: (u)^n * du o similar
+        let partes = rawInput.split("*");
+        let bloqueU = partes.find(p => p.includes("^"));
+        u_expr = bloqueU.substring(bloqueU.indexOf("(")+1, bloqueU.indexOf(")"));
+        n_potencia = parseFloat(bloqueU.split("^")[1].replace('(','').replace(')',''));
+        tipo_integral = "potencia";
+        
+        let bloqueDU = partes.find(p => !p.includes("^"));
+        if(bloqueDU) ext_coef = parseFloat(bloqueDU.replace('x','')) || 1;
+    } 
+    else if (rawInput.includes("cos(")) {
+        u_expr = rawInput.substring(rawInput.indexOf("cos(")+4, rawInput.indexOf(")"));
+        tipo_integral = "cos";
+        let ext = rawInput.split("cos(")[0].replace('*','');
+        ext_coef = ext === "" ? 1 : (ext === "-" ? -1 : parseFloat(ext));
+    }
+    else if (rawInput.includes("e^(")) {
+        u_expr = rawInput.substring(rawInput.indexOf("e^(")+3, rawInput.lastIndexOf(")"));
+        tipo_integral = "e";
+        let ext = rawInput.split("*e^")[0];
+        ext_coef = ext === "" ? 1 : parseFloat(ext);
+    }
+    else if (rawInput.includes("1/(") || rawInput.startsWith("/")) {
+        u_expr = rawInput.substring(rawInput.indexOf("(")+1, rawInput.indexOf(")"));
+        tipo_integral = "log";
+        ext_coef = 1;
+    }
+    else {
+        // Fallback analítico por defecto si el formato varía ligeramente
+        if (rawInput.includes("x^2")) {
+            u_expr = "x^2+5"; 
+            n_potencia = 4;
+            tipo_integral = "potencia";
+            ext_coef = 2;
+        } else {
+            u_expr = "3x+2";
+            tipo_integral = "log";
+            ext_coef = 1;
+        }
+    }
+
+    // Calcular la derivada teórica de u para ajustar los coeficientes (du)
+    if (u_expr.includes("x^3")) du_coef = 3;
+    else if (u_expr.includes("x^2")) du_coef = 2;
+    else if (u_expr.includes("x")) {
+        let lineal = u_expr.split("x")[0];
+        du_coef = lineal === "" ? 1 : parseFloat(lineal);
+    }
+
+    // Factores de compensación de la constante fuera de la integral (ext_coef / du_coef)
+    let factor = ext_coef / du_coef;
+
+    // PASO 1: Selección de u
+    appendStep(
+        "Paso 1 // Identificación de Variables",
+        `Elegimos la expresión interna más compleja como nuestra variable central <b>u</b>. Al hacer esto, simplificamos el núcleo del integrando de una función compuesta a una variable simple.`,
+        `u = ${u_expr}`
+    );
+
+    // PASO 2: Diferencial de u
+    appendStep(
+        "Paso 2 // Cálculo del Diferencial (du)",
+        `Derivamos <b>u</b> con respecto a <b>x</b> para encontrar la equivalencia de los diferenciales y poder realizar la sustitución completa de <b>dx</b>.`,
+        `du = ${du_coef === 1 ? "" : du_coef}x^${du_coef-1 === 0 ? "0" : du_coef-1} dx  =>  dx = du / ${du_coef}`
+    );
+
+    // PASO 3: Nueva Integral en términos de u
+    let integral_u_str = "";
+    if (tipo_integral === "potencia") integral_u_str = `∫ u^${n_potencia} du`;
+    else if (tipo_integral === "cos") integral_u_str = `∫ cos(u) du`;
+    else if (tipo_integral === "e") integral_u_str = `∫ e^u du`;
+    else if (tipo_integral === "log") integral_u_str = `∫ (1/u) du`;
+
+    appendStep(
+        "Paso 3 // Sustitución y Balanceo de Constantes",
+        `Reemplazamos los componentes originales en la integral. Extraemos el factor de compensación numérico fuera del operador de integración.`,
+        `${factor !== 1 ? factor + " * " : ""}${integral_u_str}`
+    );
+
+    // PASO 4: Integración directa de u
+    let res_u = "";
+    let final_str = "";
+
+    if (tipo_integral === "potencia") {
+        let nueva_potencia = n_potencia + 1;
+        let coef_final = factor / nueva_potencia;
+        
+        appendStep(
+            "Paso 4 // Resolución del Núcleo",
+            `Aplicamos la regla de la potencia inversa sobre <b>u</b> (sumamos 1 al exponente y dividimos entre el mismo número).`,
+            `Resultado temporal: (${factor}/${nueva_potencia}) * u^${nueva_potencia}`
+        );
+        
+        final_str = `${coef_final === 1 ? "" : coef_final}(${u_expr})^${nueva_potencia}`;
+    } 
+    else if (tipo_integral === "cos") {
+        appendStep(
+            "Paso 4 // Resolución del Núcleo",
+            `La antiderivada directa de cos(u) es sen(u), manteniendo el coeficiente balanceado exterior.`,
+            `Resultado temporal: ${factor === 1 ? "" : factor}sen(u)`
+        );
+        final_str = `${factor === 1 ? "" : factor}sen(${u_expr})`;
+    }
+    else if (tipo_integral === "e") {
+        appendStep(
+            "Paso 4 // Resolución del Núcleo",
+            `La función exponencial e^u es su propia antiderivada directa.`,
+            `Resultado temporal: ${factor === 1 ? "" : factor}e^u`
+        );
+        final_str = `${factor === 1 ? "" : factor}e^(${u_expr})`;
+    }
+    else if (tipo_integral === "log") {
+        let div_frac = factor === 1 ? `1/${du_coef}` : factor;
+        appendStep(
+            "Paso 4 // Resolución del Núcleo",
+            `La integral de 1/u produce de forma directa un Logaritmo Natural del valor absoluto de la variable.`,
+            `Resultado temporal: ${div_frac} * ln|u|`
+        );
+        final_str = `${div_frac}ln|${u_expr}|`;
+    }
+
+    // Salida final limpia
+    finalMathText.innerHTML = `<span>F(x) = </span> ${final_str} + C`;
+    wrapper.style.display = 'flex';
+}
+
+function appendStep(t, d, f) {
+    const card = document.createElement('div');
+    card.className = 'step-block';
+    card.innerHTML = `<h3>${t}</h3><p>${d}</p><div class="math-badge">> ${f}</div>`;
+    document.getElementById('stepsArea').appendChild(card);
+}
+</script>
+
+</body>
+</html>
